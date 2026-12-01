@@ -23,10 +23,12 @@ export async function POST(req: NextRequest) {
     // Event details come from the database, not the request, so the email content can't be forged.
     const { data: event } = await auth.supabase
       .from('events')
-      .select('id, name, date, location')
+      .select('id, name, date, location, user_id')
       .eq('id', eventId)
       .single();
-    if (!event) {
+    // Only the event's host can send invites, so the route can't be used to email
+    // arbitrary addresses on behalf of someone else's event.
+    if (!event || event.user_id !== auth.user.id) {
       return Response.json({ error: 'Event not found' }, { status: 404 });
     }
 
